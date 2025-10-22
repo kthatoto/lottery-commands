@@ -1,0 +1,189 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# あみだくじランダム選択ツール
+# 使い方: ruby amida.rb 候補A 候補B 候補C ...
+
+class Amida
+  COLORS = {
+    reset: "\e[0m",
+    gray: "\e[90m",
+    red: "\e[91m",
+    yellow: "\e[93m",
+    green: "\e[92m",
+    cyan: "\e[96m",
+    blue: "\e[94m",
+    magenta: "\e[95m",
+    white: "\e[97m",
+    bold: "\e[1m"
+  }.freeze
+
+  RAINBOW_COLORS = [:red, :yellow, :green, :cyan, :blue, :magenta].freeze
+
+  def initialize(choices)
+    @choices = choices
+    @num_lines = choices.size
+    @height = [30, @num_lines * 4].max # あみだくじの高さ
+    @grid = generate_grid
+    @visited = {} # 訪問済みセルを記録
+  end
+
+  def run
+    clear_screen
+    puts "\n#{COLORS[:bold]}#{COLORS[:cyan]}あみだくじで選択中...#{COLORS[:reset]}\n\n"
+    sleep 0.5
+
+    # 初期表示（薄い色）
+    draw_amida(highlight: false)
+    sleep 1
+
+    # ランダムに開始位置を選択
+    start_pos = rand(@num_lines)
+
+    # 経路をアニメーション付きで辿る
+    result = traverse_with_animation(start_pos)
+
+    # 最終結果を表示
+    sleep 0.5
+    puts "\n\n#{COLORS[:bold]}#{COLORS[:yellow]}┏━━━━━━━━━━━━━━━━━━━┓#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:yellow]}┃  選ばれたのは...  ┃#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:yellow]}┗━━━━━━━━━━━━━━━━━━━┛#{COLORS[:reset]}\n\n"
+    sleep 0.5
+    puts "#{COLORS[:bold]}#{COLORS[:green]}      >>> #{@choices[result]} <<<#{COLORS[:reset]}\n\n"
+  end
+
+  private
+
+  def generate_grid
+    grid = Array.new(@height) { Array.new(@num_lines - 1, false) }
+
+    # 横線をランダムに配置
+    num_bridges = (@num_lines * 6).to_i # 横線の数
+    num_bridges.times do
+      row = rand(1...@height - 1) # 最初と最後の行を避ける
+      col = rand(@num_lines - 1)
+
+      # 同じ行に連続して横線を配置しない
+      next if col > 0 && grid[row][col - 1]
+      next if col < @num_lines - 2 && grid[row][col + 1]
+
+      grid[row][col] = true
+    end
+
+    grid
+  end
+
+  def traverse_with_animation(start_pos)
+    current_pos = start_pos
+
+    @height.times do |row|
+      # 現在位置を記録
+      @visited[[row, current_pos]] = true
+
+      # 画面を更新
+      clear_screen
+      draw_amida(highlight: true, current_row: row, current_pos: current_pos)
+
+      sleep 0.3 # アニメーション速度
+
+      # 横線があれば移動
+      if row < @height - 1
+        # 左に横線がある場合
+        if current_pos > 0 && @grid[row][current_pos - 1]
+          @visited[[row, current_pos - 1, :horizontal]] = true
+          current_pos -= 1
+        # 右に横線がある場合
+        elsif current_pos < @num_lines - 1 && @grid[row][current_pos]
+          @visited[[row, current_pos, :horizontal]] = true
+          current_pos += 1
+        end
+      end
+    end
+
+    current_pos
+  end
+
+  def draw_amida(highlight: false, current_row: nil, current_pos: nil)
+    # スタート位置マーカー
+    header = ""
+    @num_lines.times do |i|
+      color = if highlight && @visited[[0, i]]
+                get_rainbow_color(0)
+              else
+                :gray
+              end
+      header += " #{COLORS[color]}   ▼   #{COLORS[:reset]}"
+      header += "      " if i < @num_lines - 1
+    end
+    puts header
+    puts
+
+    # あみだくじ本体
+    @height.times do |row|
+      line = ""
+
+      # 縦線と横線を描画
+      @num_lines.times do |col|
+        # 縦線
+        vertical_visited = @visited[[row, col]]
+        if highlight && vertical_visited
+          color = get_rainbow_color(row)
+          line += "#{COLORS[color]}#{COLORS[:bold]}   ┃   #{COLORS[:reset]}"
+        elsif highlight && current_row == row && current_pos == col
+          line += "#{COLORS[:white]}#{COLORS[:bold]} >>┃<< #{COLORS[:reset]}"
+        else
+          line += "#{COLORS[:gray]}   ┃   #{COLORS[:reset]}"
+        end
+
+        # 横線
+        if col < @num_lines - 1
+          if @grid[row][col]
+            horizontal_visited = @visited[[row, col, :horizontal]]
+            if highlight && horizontal_visited
+              color = get_rainbow_color(row)
+              line += "#{COLORS[color]}#{COLORS[:bold]}━━━━━━#{COLORS[:reset]}"
+            else
+              line += "#{COLORS[:gray]}──────#{COLORS[:reset]}"
+            end
+          else
+            line += "      "
+          end
+        end
+      end
+
+      puts line
+    end
+
+    # フッター（候補名）
+    puts
+    footer = ""
+    @choices.each_with_index do |choice, i|
+      color = if highlight && @visited[[@height - 1, i]]
+                get_rainbow_color(@height - 1)
+              else
+                :cyan
+              end
+      footer += " #{COLORS[color]}#{COLORS[:bold]}#{choice.center(7)}#{COLORS[:reset]}"
+      footer += "      " if i < @num_lines - 1
+    end
+    puts footer
+  end
+
+  def get_rainbow_color(row)
+    RAINBOW_COLORS[row % RAINBOW_COLORS.size]
+  end
+
+  def clear_screen
+    print "\e[2J\e[H" # 画面クリアとカーソルをホームへ
+  end
+end
+
+# メイン処理
+if ARGV.empty?
+  puts "使い方: ruby amida.rb 候補1 候補2 候補3 ..."
+  puts "例: ruby amida.rb ラーメン カレー パスタ 寿司"
+  exit 1
+end
+
+amida = Amida.new(ARGV)
+amida.run
