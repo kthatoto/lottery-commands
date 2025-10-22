@@ -1,0 +1,223 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# 円形ルーレット - ネオンカラーバージョン
+# 使い方: ruby roulette3 候補A 候補B 候補C ...
+
+class NeonRoulette
+  COLORS = {
+    reset: "\e[0m",
+    bold: "\e[1m",
+    # 超明るいネオンカラー
+    neon_red: "\e[1;91m",
+    neon_yellow: "\e[1;93m",
+    neon_green: "\e[1;92m",
+    neon_cyan: "\e[1;96m",
+    neon_blue: "\e[1;94m",
+    neon_magenta: "\e[1;95m",
+    neon_white: "\e[1;97m"
+  }.freeze
+
+  NEON = [:neon_red, :neon_yellow, :neon_green, :neon_cyan, :neon_blue, :neon_magenta].freeze
+
+  def initialize(choices)
+    @choices = choices
+    @num_choices = choices.size
+    @radius = 15
+    @center_x = 40
+    @center_y = 18
+    @blink_state = false
+  end
+
+  def run
+    clear_screen
+    puts "\n#{COLORS[:neon_magenta]}━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts "#{COLORS[:neon_cyan]}  ⚡ NEON ROULETTE ⚡  #{COLORS[:reset]}"
+    puts "#{COLORS[:neon_magenta]}━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}\n"
+    sleep 0.5
+
+    winner_index, winner_angle = spin_and_select
+
+    # 最終結果（ルーレットを表示したまま）
+    # 点滅演出
+    3.times do
+      draw_roulette_with_winner(winner_angle, winner_index, true)
+      sleep 0.3
+      draw_roulette_with_winner(winner_angle, winner_index, false)
+      sleep 0.2
+    end
+
+    # 最終表示
+    draw_roulette_with_winner(winner_angle, winner_index, true)
+  end
+
+  private
+
+  def spin_and_select
+    winner = rand(@num_choices)
+    total_spins = 40 + rand(20)
+    current_angle = rand(360)
+
+    phase1 = (total_spins * 0.5).to_i
+    phase2 = (total_spins * 0.3).to_i
+    phase3 = total_spins - phase1 - phase2
+
+    # フェーズ1: 高速
+    phase1.times do
+      @blink_state = !@blink_state
+      draw_roulette(current_angle)
+      sleep 0.03
+      current_angle = (current_angle + 15) % 360
+    end
+
+    # フェーズ2: 中速
+    phase2.times do
+      @blink_state = !@blink_state
+      draw_roulette(current_angle)
+      sleep 0.08
+      current_angle = (current_angle + 10) % 360
+    end
+
+    # フェーズ3: 減速
+    phase3.times do |i|
+      @blink_state = !@blink_state
+      draw_roulette(current_angle)
+      delay = 0.15 + (i.to_f / phase3) * 0.5
+      sleep delay
+      increment = [8, 5, 3, 2, 1][i * 5 / phase3] || 1
+      current_angle = (current_angle + increment) % 360
+    end
+
+    winner_angle = (winner * 360.0 / @num_choices) + (180.0 / @num_choices)
+    current_angle = winner_angle.to_i % 360
+
+    draw_roulette(current_angle)
+    sleep 0.5
+
+    [winner, current_angle]
+  end
+
+  def draw_roulette(needle_angle)
+    clear_screen
+    puts "\n#{COLORS[:neon_white]}⚡⚡⚡ SPINNING ⚡⚡⚡#{COLORS[:reset]}\n"
+
+    (@center_y - @radius - 3).upto(@center_y + @radius + 3) do |y|
+      line = ""
+      (@center_x - @radius - 10).upto(@center_x + @radius + 10) do |x|
+        dx = x - @center_x
+        dy = (y - @center_y) * 2.0
+        distance = Math.sqrt(dx**2 + dy**2)
+        angle = (Math.atan2(-dy, dx) * 180 / Math::PI) % 360
+
+        # 針の角度との差を計算
+        angle_diff = (angle - needle_angle).abs
+        angle_diff = 360 - angle_diff if angle_diff > 180
+
+        # 針を描画（中心から外側に向かって）
+        if distance < @radius - 1 && angle_diff < 8
+          line += "#{COLORS[:neon_white]}#{COLORS[:bold]}●#{COLORS[:reset]}"
+        elsif distance <= @radius && distance >= @radius - 2
+          # 円周（二重で明るく）
+          sector = (angle * @num_choices / 360).to_i % @num_choices
+          color = NEON[sector % NEON.size]
+          char = @blink_state ? "█" : "▓"
+          line += "#{COLORS[color]}#{char}#{COLORS[:reset]}"
+        elsif distance < @radius - 2
+          # 内部
+          sector = (angle * @num_choices / 360).to_i % @num_choices
+          color = NEON[sector % NEON.size]
+          line += "#{COLORS[color]}▒#{COLORS[:reset]}"
+        else
+          line += " "
+        end
+      end
+      puts line
+    end
+
+    # 候補テキスト（グロー効果）
+    @num_choices.times do |i|
+      color = NEON[i % NEON.size]
+      puts "#{COLORS[color]}  ▶ #{@choices[i]} ◀#{COLORS[:reset]}"
+    end
+  end
+
+  def draw_roulette_with_winner(needle_angle, winner_index, show_winner)
+    clear_screen
+    puts "\n#{COLORS[:neon_white]}⚡⚡⚡ SPINNING ⚡⚡⚡#{COLORS[:reset]}\n"
+
+    (@center_y - @radius - 3).upto(@center_y + @radius + 3) do |y|
+      line = ""
+      (@center_x - @radius - 10).upto(@center_x + @radius + 10) do |x|
+        dx = x - @center_x
+        dy = (y - @center_y) * 2.0
+        distance = Math.sqrt(dx**2 + dy**2)
+        angle = (Math.atan2(-dy, dx) * 180 / Math::PI) % 360
+
+        # 針の角度との差を計算
+        angle_diff = (angle - needle_angle).abs
+        angle_diff = 360 - angle_diff if angle_diff > 180
+
+        # 針を描画（中心から外側に向かって）
+        if distance < @radius - 1 && angle_diff < 8
+          line += "#{COLORS[:neon_white]}#{COLORS[:bold]}●#{COLORS[:reset]}"
+        elsif distance <= @radius && distance >= @radius - 2
+          # 円周（二重で明るく）
+          sector = (angle * @num_choices / 360).to_i % @num_choices
+          color = NEON[sector % NEON.size]
+          char = @blink_state ? "█" : "▓"
+          line += "#{COLORS[color]}#{char}#{COLORS[:reset]}"
+        elsif distance < @radius - 2
+          # 内部
+          sector = (angle * @num_choices / 360).to_i % @num_choices
+          color = NEON[sector % NEON.size]
+          line += "#{COLORS[color]}▒#{COLORS[:reset]}"
+        else
+          line += " "
+        end
+      end
+      puts line
+    end
+
+    # 候補テキスト（グロー効果）
+    @num_choices.times do |i|
+      color = NEON[i % NEON.size]
+      puts "#{COLORS[color]}  ▶ #{@choices[i]} ◀#{COLORS[:reset]}"
+    end
+
+    # WINNER表示
+    if show_winner
+      puts "  #{COLORS[:neon_yellow]}╔═══════════════════╗#{COLORS[:reset]}"
+      puts "  #{COLORS[:neon_yellow]}║  ⭐ WINNER! ⭐  ║#{COLORS[:reset]}"
+      puts "  #{COLORS[:neon_yellow]}╚═══════════════════╝#{COLORS[:reset]}"
+      color = NEON[winner_index % NEON.size]
+      puts "  #{COLORS[color]}▶▶▶  #{@choices[winner_index]}  ◀◀◀#{COLORS[:reset]}\n"
+    end
+  end
+
+  def get_arrow(angle)
+    case angle
+    when 0..22, 338..360 then "▶"
+    when 23..67 then "◥"
+    when 68..112 then "▲"
+    when 113..157 then "◤"
+    when 158..202 then "◀"
+    when 203..247 then "◣"
+    when 248..292 then "▼"
+    when 293..337 then "◢"
+    end
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+end
+
+# メイン処理
+if ARGV.empty?
+  puts "使い方: ruby roulette3 候補1 候補2 候補3 ..."
+  puts "例: ruby roulette3 ラーメン カレー パスタ 寿司"
+  exit 1
+end
+
+roulette = NeonRoulette.new(ARGV)
+roulette.run
