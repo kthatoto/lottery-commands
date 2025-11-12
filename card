@@ -26,7 +26,7 @@ class CardDraw
   CARD_COLORS = [:red, :yellow, :green, :cyan, :blue, :magenta].freeze
 
   def initialize(choices)
-    @choices = choices
+    @choices = choices.shuffle
     @num_cards = choices.size
   end
 
