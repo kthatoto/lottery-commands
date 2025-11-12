@@ -1,0 +1,319 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'io/console'
+
+# カードドロー - ランダム選択ツール
+# 使い方: ruby card 候補A 候補B 候補C ...
+
+class CardDraw
+  COLORS = {
+    reset: "\e[0m",
+    gray: "\e[90m",
+    red: "\e[91m",
+    yellow: "\e[93m",
+    green: "\e[92m",
+    cyan: "\e[96m",
+    blue: "\e[94m",
+    magenta: "\e[95m",
+    white: "\e[97m",
+    bold: "\e[1m",
+    bg_white: "\e[107m",
+    bg_gray: "\e[100m",
+    orange: "\e[38;5;208m"
+  }.freeze
+
+  CARD_COLORS = [:red, :yellow, :green, :cyan, :blue, :magenta].freeze
+
+  def initialize(choices)
+    @choices = choices
+    @num_cards = choices.size
+  end
+
+  def run
+    clear_screen
+    puts "\n#{COLORS[:bold]}#{COLORS[:cyan]}═══════════════════════════════════════#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:magenta]}        ✨ MYSTIC CARD DRAW ✨        #{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:cyan]}═══════════════════════════════════════#{COLORS[:reset]}\n"
+    sleep 0.5
+
+    # 初期表示（裏向きのカード）
+    draw_cards_back
+    puts "\n#{COLORS[:gray]}  カードをシャッフル中...#{COLORS[:reset]}"
+    sleep 1
+
+    # シャッフル演出
+    shuffle_animation
+
+    # カード選択（キーボード操作）
+    winner_index = select_card_with_keyboard
+
+    # カードをめくる
+    flip_animation(winner_index)
+
+    # 最終結果
+    sleep 0.5
+    puts "\n\n#{COLORS[:bold]}#{COLORS[:yellow]}┏━━━━━━━━━━━━━━━━━━━┓#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:yellow]}┃  選ばれたのは...  ┃#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:yellow]}┗━━━━━━━━━━━━━━━━━━━┛#{COLORS[:reset]}\n"
+    sleep 0.5
+
+    color = CARD_COLORS[winner_index % CARD_COLORS.size]
+    puts "#{COLORS[:bold]}#{COLORS[color]}      ★ #{@choices[winner_index]} ★#{COLORS[:reset]}\n\n"
+  end
+
+  private
+
+  # 文字列の表示幅を計算（全角=2, 半角=1）
+  def display_width(str)
+    str.each_char.sum do |char|
+      char.bytesize == 1 ? 1 : 2
+    end
+  end
+
+  # 指定した表示幅に収まるようにテキストを切り詰める
+  def truncate_text(text, max_width)
+    result = ""
+    current_width = 0
+
+    text.each_char do |char|
+      char_width = char.bytesize == 1 ? 1 : 2
+      break if current_width + char_width > max_width
+      result += char
+      current_width += char_width
+    end
+
+    result
+  end
+
+  # 指定した表示幅でテキストをセンタリング
+  def center_text(text, total_width)
+    text_width = display_width(text)
+    return text if text_width >= total_width
+
+    left_padding = (total_width - text_width) / 2
+    right_padding = total_width - text_width - left_padding
+
+    " " * left_padding + text + " " * right_padding
+  end
+
+  def shuffle_animation
+    5.times do |i|
+      clear_screen
+      puts "\n#{COLORS[:bold]}#{COLORS[:cyan]}═══════════════════════════════════════#{COLORS[:reset]}"
+      puts "#{COLORS[:bold]}#{COLORS[:magenta]}        ✨ MYSTIC CARD DRAW ✨        #{COLORS[:reset]}"
+      puts "#{COLORS[:bold]}#{COLORS[:cyan]}═══════════════════════════════════════#{COLORS[:reset]}\n"
+
+      # カードが動く感じを表現
+      offset = i.even? ? 1 : -1
+      draw_cards_back(offset: offset)
+      puts "\n#{COLORS[:yellow]}  ✨ シャッフル中... ✨#{COLORS[:reset]}"
+      sleep 0.2
+    end
+  end
+
+  def select_card_with_keyboard
+    # TTYが使える場合はキーボード入力、使えない場合はランダム選択
+    unless STDIN.tty?
+      return rand(@num_cards)
+    end
+
+    current_index = @num_cards / 2 # 中央から開始
+
+    # /dev/ttyを直接開く
+    tty = File.open('/dev/tty', 'r+')
+
+    begin
+      loop do
+        clear_screen
+        puts "\n#{COLORS[:bold]}#{COLORS[:cyan]}═══════════════════════════════════════#{COLORS[:reset]}"
+        puts "#{COLORS[:bold]}#{COLORS[:magenta]}        ✨ MYSTIC CARD DRAW ✨        #{COLORS[:reset]}"
+        puts "#{COLORS[:bold]}#{COLORS[:cyan]}═══════════════════════════════════════#{COLORS[:reset]}\n"
+
+        draw_cards_back(highlight: current_index)
+        puts "\n#{COLORS[:yellow]}  ← → でカードを選択、Enter で決定#{COLORS[:reset]}"
+
+        # キー入力を取得
+        input = tty.getch
+
+        case input
+        when "\e" # エスケープシーケンス
+          next_char = tty.getch
+          if next_char == '['
+            arrow = tty.getch
+            case arrow
+            when 'C' # 右矢印
+              current_index = (current_index + 1) % @num_cards
+            when 'D' # 左矢印
+              current_index = (current_index - 1) % @num_cards
+            end
+          end
+        when "\r", "\n" # Enter
+          break
+        when 'q', 'Q' # 終了
+          puts "\n#{COLORS[:gray]}  キャンセルしました#{COLORS[:reset]}\n"
+          exit 0
+        end
+      end
+    ensure
+      tty.close
+    end
+
+    current_index
+  end
+
+  def flip_animation(winner_index)
+    # カードがめくられる演出
+    clear_screen
+    puts "\n#{COLORS[:bold]}#{COLORS[:cyan]}═══════════════════════════════════════#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:magenta]}        ✨ MYSTIC CARD DRAW ✨        #{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:cyan]}═══════════════════════════════════════#{COLORS[:reset]}\n"
+
+    draw_cards_with_flip(winner_index)
+    puts "\n#{COLORS[:magenta]}  🎴 カードをめくります... 🎴#{COLORS[:reset]}"
+    sleep 1
+  end
+
+  def draw_cards_back(highlight: -1, offset: 0)
+    card_width = 11
+    spacing = 2
+    total_width = (@num_cards * card_width) + ((@num_cards - 1) * spacing)
+    start_padding = [(80 - total_width) / 2, 0].max
+
+    # カードの上部
+    print " " * (start_padding + offset)
+    @num_cards.times do |i|
+      color = highlight == i ? :yellow : :cyan
+      print "#{COLORS[color]}┌─────────┐#{COLORS[:reset]}"
+      print " " * spacing if i < @num_cards - 1
+    end
+    puts
+
+    # カードの中部（5行）
+    5.times do |row|
+      print " " * (start_padding + offset)
+      @num_cards.times do |i|
+        color = highlight == i ? :yellow : :cyan
+        if row == 2
+          # 中央に装飾
+          print "#{COLORS[color]}│#{COLORS[:white]}#{COLORS[:bold]}    ?    #{COLORS[:reset]}#{COLORS[color]}│#{COLORS[:reset]}"
+        elsif row == 1 || row == 3
+          print "#{COLORS[color]}│#{COLORS[:gray]}   ═══   #{COLORS[:reset]}#{COLORS[color]}│#{COLORS[:reset]}"
+        else
+          print "#{COLORS[color]}│         │#{COLORS[:reset]}"
+        end
+        print " " * spacing if i < @num_cards - 1
+      end
+      puts
+    end
+
+    # カードの下部
+    print " " * (start_padding + offset)
+    @num_cards.times do |i|
+      color = highlight == i ? :yellow : :cyan
+      print "#{COLORS[color]}└─────────┘#{COLORS[:reset]}"
+      print " " * spacing if i < @num_cards - 1
+    end
+    puts
+
+    # カード番号
+    print " " * (start_padding + offset)
+    @num_cards.times do |i|
+      color = highlight == i ? :yellow : :gray
+      print "#{COLORS[color]}#{COLORS[:bold]}    #{i + 1}     #{COLORS[:reset]}"
+      print " " * spacing if i < @num_cards - 1
+    end
+    puts
+  end
+
+  def draw_cards_with_flip(winner_index)
+    card_width = 11
+    spacing = 2
+    total_width = (@num_cards * card_width) + ((@num_cards - 1) * spacing)
+    start_padding = [(80 - total_width) / 2, 0].max
+
+    # カードの上部
+    print " " * start_padding
+    @num_cards.times do |i|
+      if i == winner_index
+        print "#{COLORS[:orange]}#{COLORS[:bold]}┏━━━━━━━━━┓#{COLORS[:reset]}"
+      else
+        card_color = CARD_COLORS[i % CARD_COLORS.size]
+        print "#{COLORS[card_color]}┌─────────┐#{COLORS[:reset]}"
+      end
+      print " " * spacing if i < @num_cards - 1
+    end
+    puts
+
+    # カードの中部（5行）
+    5.times do |row|
+      print " " * start_padding
+      @num_cards.times do |i|
+        text = @choices[i]
+        truncated = truncate_text(text, 9)
+        centered = center_text(truncated, 9)
+
+        if i == winner_index
+          # 勝者カード（オレンジ枠）
+          if row == 2
+            print "#{COLORS[:orange]}#{COLORS[:bold]}┃#{COLORS[:white]}#{centered}#{COLORS[:orange]}┃#{COLORS[:reset]}"
+          elsif row == 1
+            print "#{COLORS[:orange]}#{COLORS[:bold]}┃    ★    ┃#{COLORS[:reset]}"
+          elsif row == 3
+            print "#{COLORS[:orange]}#{COLORS[:bold]}┃    ★    ┃#{COLORS[:reset]}"
+          else
+            print "#{COLORS[:orange]}#{COLORS[:bold]}┃         ┃#{COLORS[:reset]}"
+          end
+        else
+          # 通常のカード（開示）
+          card_color = CARD_COLORS[i % CARD_COLORS.size]
+          if row == 2
+            print "#{COLORS[card_color]}│#{COLORS[:white]}#{centered}#{COLORS[card_color]}│#{COLORS[:reset]}"
+          elsif row == 1 || row == 3
+            print "#{COLORS[card_color]}│         │#{COLORS[:reset]}"
+          else
+            print "#{COLORS[card_color]}│         │#{COLORS[:reset]}"
+          end
+        end
+        print " " * spacing if i < @num_cards - 1
+      end
+      puts
+    end
+
+    # カードの下部
+    print " " * start_padding
+    @num_cards.times do |i|
+      if i == winner_index
+        print "#{COLORS[:orange]}#{COLORS[:bold]}┗━━━━━━━━━┛#{COLORS[:reset]}"
+      else
+        card_color = CARD_COLORS[i % CARD_COLORS.size]
+        print "#{COLORS[card_color]}└─────────┘#{COLORS[:reset]}"
+      end
+      print " " * spacing if i < @num_cards - 1
+    end
+    puts
+
+    # カード番号
+    print " " * start_padding
+    @num_cards.times do |i|
+      color = i == winner_index ? :orange : CARD_COLORS[i % CARD_COLORS.size]
+      print "#{COLORS[color]}#{COLORS[:bold]}    #{i + 1}     #{COLORS[:reset]}"
+      print " " * spacing if i < @num_cards - 1
+    end
+    puts
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+end
+
+# メイン処理
+if ARGV.empty?
+  puts "使い方: ruby card 候補1 候補2 候補3 ..."
+  puts "例: ruby card ラーメン カレー パスタ 寿司"
+  exit 1
+end
+
+card_draw = CardDraw.new(ARGV)
+card_draw.run

@@ -93,7 +93,7 @@ class NeonRoulette
       remaining_steps = phase3 - i
       target = winner_angle
       # current_angleより大きいtargetを見つける（360度加算して調整）
-      while target <= current_angle
+      while target < current_angle
         target += 360
       end
 
@@ -102,7 +102,7 @@ class NeonRoulette
       current_angle = current_angle + increment
     end
 
-    [winner, winner_angle.to_i % 360]
+    [winner, winner_angle.round % 360]
   end
 
   def draw_roulette(needle_angle)
@@ -122,7 +122,7 @@ class NeonRoulette
         angle_diff = 360 - angle_diff if angle_diff > 180
 
         # 針を描画（中心から外側に向かって）
-        if distance < @radius - 1 && angle_diff < 8
+        if distance < @radius - 2 && angle_diff < 8
           line += "#{COLORS[:neon_white]}#{COLORS[:bold]}●#{COLORS[:reset]}"
         elsif distance <= @radius && distance >= @radius - 2
           # 円周（二重で明るく）
@@ -166,7 +166,7 @@ class NeonRoulette
         angle_diff = 360 - angle_diff if angle_diff > 180
 
         # 針を描画（中心から外側に向かって）
-        if distance < @radius - 1 && angle_diff < 8
+        if distance < @radius - 2 && angle_diff < 8
           line += "#{COLORS[:neon_white]}#{COLORS[:bold]}●#{COLORS[:reset]}"
         elsif distance <= @radius && distance >= @radius - 2
           # 円周（二重で明るく）
