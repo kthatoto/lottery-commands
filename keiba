@@ -1,0 +1,182 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Horse Race - Random Selection Tool
+# Usage: ruby keiba choice1 choice2 choice3 ...
+
+class HorseRace
+  COLORS = {
+    reset: "\e[0m",
+    gray: "\e[90m",
+    red: "\e[91m",
+    yellow: "\e[93m",
+    green: "\e[92m",
+    cyan: "\e[96m",
+    blue: "\e[94m",
+    magenta: "\e[95m",
+    white: "\e[97m",
+    bold: "\e[1m",
+    orange: "\e[38;5;208m"
+  }.freeze
+
+  HORSE_COLORS = [:red, :yellow, :green, :cyan, :blue, :magenta].freeze
+
+  TRACK_LENGTH = 70
+  FINISH_LINE = TRACK_LENGTH - 5
+
+  def initialize(choices)
+    @choices = choices
+    @num_horses = choices.size
+    @positions = Array.new(@num_horses, 0)
+    @finished = []
+  end
+
+  def run
+    clear_screen
+    puts "\n#{COLORS[:bold]}#{COLORS[:yellow]}#{'=' * 80}#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:magenta]}                             HORSE RACE                                 #{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:yellow]}#{'=' * 80}#{COLORS[:reset]}\n"
+    sleep 0.5
+
+    show_horses
+    sleep 1
+
+    countdown
+    sleep 0.3
+
+    race
+
+    show_results
+  end
+
+  private
+
+  def show_horses
+    puts "#{COLORS[:cyan]}#{COLORS[:bold]}  Horses:#{COLORS[:reset]}"
+    @choices.each_with_index do |choice, i|
+      color = HORSE_COLORS[i % HORSE_COLORS.size]
+      puts "#{COLORS[color]}    #{i + 1}. >> #{choice}#{COLORS[:reset]}"
+    end
+    puts
+  end
+
+  def countdown
+    puts "#{COLORS[:white]}#{COLORS[:bold]}"
+    print "  Ready..."
+    sleep 0.5
+    print " Set..."
+    sleep 0.5
+    puts " GO!"
+    puts "#{COLORS[:reset]}"
+    sleep 0.3
+  end
+
+  def race
+    until all_finished?
+      @num_horses.times do |i|
+        next if @finished.include?(i)
+
+        # Random speed (0-3 steps)
+        speed = rand(4)
+        @positions[i] = [@positions[i] + speed, TRACK_LENGTH].min
+
+        if @positions[i] >= FINISH_LINE && !@finished.include?(i)
+          @finished << i
+        end
+      end
+
+      clear_screen
+      puts "\n#{COLORS[:bold]}#{COLORS[:magenta]}                             HORSE RACE                                 #{COLORS[:reset]}\n"
+      draw_race
+
+      sleep 0.15
+    end
+  end
+
+  def all_finished?
+    @finished.size == @num_horses
+  end
+
+  def draw_race
+    puts "#{COLORS[:cyan]}#{'=' * (TRACK_LENGTH + 15)}#{COLORS[:reset]}"
+
+    @num_horses.times do |i|
+      color = HORSE_COLORS[i % HORSE_COLORS.size]
+      position = @positions[i]
+
+      print "#{COLORS[:gray]}#{i + 1}. #{COLORS[:reset]}"
+
+      print " " * [position, TRACK_LENGTH].min
+
+      if @finished.include?(i)
+        rank = @finished.index(i) + 1
+        print "#{COLORS[color]}#{COLORS[:bold]}>>#{COLORS[:reset]}"
+        print " #{COLORS[:yellow]}##{rank}#{COLORS[:reset]}"
+      else
+        print "#{COLORS[color]}#{COLORS[:bold]}>>#{COLORS[:reset]}"
+      end
+
+      remaining = TRACK_LENGTH - position
+      if remaining > 0
+        print "#{COLORS[:gray]}#{'-' * remaining}#{COLORS[:reset]}"
+      end
+
+      print "#{COLORS[:yellow]}#{COLORS[:bold]}|#{COLORS[:reset]}"
+
+      print " #{COLORS[color]}#{@choices[i]}#{COLORS[:reset]}"
+
+      puts
+    end
+
+    puts "#{COLORS[:cyan]}#{'=' * (TRACK_LENGTH + 15)}#{COLORS[:reset]}"
+  end
+
+  def show_results
+    clear_screen
+    puts "\n#{COLORS[:bold]}#{COLORS[:yellow]}#{'=' * 80}#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:magenta]}                            RACE RESULTS                                #{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:yellow]}#{'=' * 80}#{COLORS[:reset]}\n"
+
+    sleep 0.5
+
+    @finished.each_with_index do |horse_idx, rank|
+      color = HORSE_COLORS[horse_idx % HORSE_COLORS.size]
+
+      case rank
+      when 0
+        medal = "[GOLD]  "
+        rank_color = :yellow
+      when 1
+        medal = "[SILVER]"
+        rank_color = :white
+      when 2
+        medal = "[BRONZE]"
+        rank_color = :orange
+      else
+        medal = "        "
+        rank_color = :gray
+      end
+
+      puts "#{COLORS[rank_color]}#{COLORS[:bold]}  #{medal} ##{rank + 1}: #{COLORS[color]}#{@choices[horse_idx]}#{COLORS[:reset]}"
+      sleep 0.3
+    end
+
+    puts "\n#{COLORS[:bold]}#{COLORS[:green]}#{'=' * 80}#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:cyan]}                     *** WINNER: #{@choices[@finished[0]]} ***                      #{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:green]}#{'=' * 80}#{COLORS[:reset]}\n"
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+end
+
+# Main
+if ARGV.empty?
+  puts "Usage: ruby keiba choice1 choice2 choice3 ..."
+  puts "Example: ruby keiba Ramen Curry Pasta Sushi"
+  exit 1
+end
+
+race = HorseRace.new(ARGV)
+race.run
