@@ -1,0 +1,282 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# サイコロコマンド - 立体的なサイコロアニメーション
+# 使い方:
+#   dice       -> 6面ダイスを1個振る
+#   dice 2d20  -> 20面ダイスを2個振る
+#   dice 3d8   -> 8面ダイスを3個振る
+
+class Dice
+  COLORS = {
+    reset: "\e[0m",
+    bold: "\e[1m",
+    white: "\e[97m",
+    cyan: "\e[96m",
+    yellow: "\e[93m",
+    green: "\e[92m",
+    magenta: "\e[95m",
+    red: "\e[91m",
+    blue: "\e[94m",
+    gray: "\e[90m"
+  }.freeze
+
+  # 6面ダイスのASCIIアート（各面の目）
+  DICE_FACES = {
+    1 => [
+      "┌─────────┐",
+      "│         │",
+      "│    ●    │",
+      "│         │",
+      "└─────────┘"
+    ],
+    2 => [
+      "┌─────────┐",
+      "│ ●       │",
+      "│         │",
+      "│       ● │",
+      "└─────────┘"
+    ],
+    3 => [
+      "┌─────────┐",
+      "│ ●       │",
+      "│    ●    │",
+      "│       ● │",
+      "└─────────┘"
+    ],
+    4 => [
+      "┌─────────┐",
+      "│ ●     ● │",
+      "│         │",
+      "│ ●     ● │",
+      "└─────────┘"
+    ],
+    5 => [
+      "┌─────────┐",
+      "│ ●     ● │",
+      "│    ●    │",
+      "│ ●     ● │",
+      "└─────────┘"
+    ],
+    6 => [
+      "┌─────────┐",
+      "│ ●     ● │",
+      "│ ●     ● │",
+      "│ ●     ● │",
+      "└─────────┘"
+    ]
+  }.freeze
+
+  # 回転中のサイコロフレーム
+  ROLLING_FRAMES = [
+    [
+      "    ╭───╮    ",
+      "   ╱   ╱│    ",
+      "  ╱   ╱ │    ",
+      " ├───┤  │    ",
+      " │ ● │  ╯    ",
+      " │   │ ╱     ",
+      " ╰───╯╱      "
+    ],
+    [
+      "      ╭────╮ ",
+      "     ╱ ●  ╱│ ",
+      "    ╱    ╱ │ ",
+      "   ├────┤  │ ",
+      "   │ ●  │ ╱  ",
+      "   ╰────╯╱   ",
+      "              "
+    ],
+    [
+      "  ╭─────╮    ",
+      "  │ ●   │╲   ",
+      "  │   ● │ ╲  ",
+      "  ├─────┤  │ ",
+      "  ╰─────╯  │ ",
+      "    ╲      │ ",
+      "     ╲─────╯ "
+    ],
+    [
+      "              ",
+      "   ╭────────╮",
+      "  ╱ ● ●  ● ╱│",
+      " ├────────┤ │",
+      " │ ●    ● │╱ ",
+      " ╰────────╯  ",
+      "              "
+    ],
+    [
+      "     ╱╲      ",
+      "    ╱● ╲     ",
+      "   ╱────╲    ",
+      "  │ ●  ● │   ",
+      "  │      │   ",
+      "   ╲────╱    ",
+      "    ╲  ╱     "
+    ],
+    [
+      "              ",
+      "  ╭────────╮ ",
+      "  │● ●   ● │╲",
+      "  │        │ │",
+      "  │●     ● │╱",
+      "  ╰────────╯ ",
+      "              "
+    ]
+  ].freeze
+
+  def initialize(notation = "1d6")
+    @count, @sides = parse_notation(notation)
+    @results = []
+  end
+
+  def run
+    clear_screen
+    show_title
+
+    # 各ダイスを振る
+    @count.times do |i|
+      roll_animation(i + 1)
+      result = rand(1..@sides)
+      @results << result
+      show_result(i + 1, result)
+      sleep 0.3
+    end
+
+    show_final_results
+  end
+
+  private
+
+  def parse_notation(notation)
+    return [1, 6] if notation.nil? || notation.empty?
+
+    match = notation.match(/^(\d+)?d(\d+)$/i)
+    if match
+      count = match[1] ? match[1].to_i : 1
+      sides = match[2].to_i
+      count = 1 if count < 1
+      sides = 2 if sides < 2
+      [count, sides]
+    else
+      [1, 6]
+    end
+  end
+
+  def roll_animation(dice_num)
+    frames = 15 + rand(10)
+
+    frames.times do |i|
+      clear_screen
+      show_title
+      show_previous_results
+
+      puts "#{COLORS[:cyan]}  🎲 Rolling dice ##{dice_num}...#{COLORS[:reset]}\n"
+
+      # フレームを選択（回転感を出す）
+      frame_index = i % ROLLING_FRAMES.size
+      frame = ROLLING_FRAMES[frame_index]
+
+      # 位置のオフセットでバウンド感を出す
+      offset = case i % 4
+               when 0 then 2
+               when 1 then 1
+               when 2 then 0
+               else 1
+               end
+
+      offset.times { puts }
+
+      # 色を変えながら表示
+      colors = [:white, :cyan, :yellow, :green, :magenta]
+      color = colors[i % colors.size]
+
+      frame.each do |line|
+        puts "#{COLORS[color]}    #{line}#{COLORS[:reset]}"
+      end
+
+      # 減速効果
+      delay = if i < frames * 0.5
+                0.04
+              elsif i < frames * 0.8
+                0.08
+              else
+                0.12 + (i - frames * 0.8) * 0.03
+              end
+
+      sleep delay
+    end
+  end
+
+  def show_result(dice_num, result)
+    clear_screen
+    show_title
+    show_previous_results(include_current: true)
+
+    puts "#{COLORS[:green]}  ✓ Dice ##{dice_num}: #{result}#{COLORS[:reset]}\n"
+
+    if @sides == 6 && DICE_FACES[result]
+      puts
+      DICE_FACES[result].each do |line|
+        puts "#{COLORS[:white]}    #{line}#{COLORS[:reset]}"
+      end
+      puts
+    end
+  end
+
+  def show_previous_results(include_current: false)
+    return if @results.empty?
+
+    count = include_current ? @results.size : @results.size - 1
+    return if count <= 0
+
+    puts "#{COLORS[:gray]}  Previous rolls:#{COLORS[:reset]}"
+    @results.first(count).each_with_index do |r, i|
+      puts "#{COLORS[:gray]}    Dice ##{i + 1}: #{r}#{COLORS[:reset]}"
+    end
+    puts
+  end
+
+  def show_final_results
+    puts
+    puts "#{COLORS[:yellow]}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:white]}  📊 RESULTS#{COLORS[:reset]}"
+    puts "#{COLORS[:yellow]}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts
+
+    # 各ダイスの結果
+    @results.each_with_index do |result, i|
+      puts "#{COLORS[:cyan]}    Dice ##{i + 1}: #{COLORS[:white]}#{result}#{COLORS[:reset]}"
+    end
+
+    puts
+
+    # 合計
+    total = @results.sum
+    if @count > 1
+      puts "#{COLORS[:yellow]}  ═══════════════════════════════════#{COLORS[:reset]}"
+      puts "#{COLORS[:bold]}#{COLORS[:green]}    Total: #{total}#{COLORS[:reset]}"
+    end
+
+    puts
+    puts "#{COLORS[:gray]}  Rolled: #{@count}d#{@sides}#{COLORS[:reset]}"
+    puts
+  end
+
+  def show_title
+    puts
+    puts "#{COLORS[:magenta]}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts "#{COLORS[:bold]}#{COLORS[:white]}  🎲 DICE ROLLER 🎲#{COLORS[:reset]}"
+    puts "#{COLORS[:magenta]}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+end
+
+# メイン処理
+notation = ARGV[0] || "1d6"
+dice = Dice.new(notation)
+dice.run
