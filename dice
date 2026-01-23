@@ -1,0 +1,132 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# 6面ダイス - 回転アニメーション付き
+# 使い方: dice [目の数 (1-6)]
+# 例: dice 3  # 3が出るようにアニメーション
+
+class AnimatedDice
+  COLORS = {
+    reset: "\e[0m",
+    bold: "\e[1m",
+    neon_red: "\e[1;91m",
+    neon_yellow: "\e[1;93m",
+    neon_green: "\e[1;92m",
+    neon_cyan: "\e[1;96m",
+    neon_blue: "\e[1;94m",
+    neon_magenta: "\e[1;95m",
+    neon_white: "\e[1;97m"
+  }.freeze
+
+  DICE_FACES = {
+    1 => "⚀",
+    2 => "⚁",
+    3 => "⚂",
+    4 => "⚃",
+    5 => "⚄",
+    6 => "⚅"
+  }.freeze
+
+  DICE_PATTERNS = {
+    1 => [" ● "],
+    2 => ["●  ", "   ", "  ●"],
+    3 => ["●  ", " ● ", "  ●"],
+    4 => ["● ●", "   ", "● ●"],
+    5 => ["● ●", " ● ", "● ●"],
+    6 => ["● ●", "● ●", "● ●"]
+  }.freeze
+
+  def initialize(target_face = nil)
+    @target_face = target_face || rand(1..6)
+    @target_face = @target_face.to_i
+
+    if @target_face < 1 || @target_face > 6
+      puts "エラー: ダイスの目は1〜6で指定してください"
+      exit 1
+    end
+  end
+
+  def run
+    clear_screen
+    puts "#{COLORS[:neon_magenta]}━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts "#{COLORS[:neon_cyan]}   🎲 ANIMATED DICE 🎲   #{COLORS[:reset]}"
+    puts "#{COLORS[:neon_magenta]}━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}\n"
+    sleep 0.5
+
+    roll_dice
+    show_result
+  end
+
+  private
+
+  def roll_dice
+    # 高速フェーズ
+    puts "#{COLORS[:neon_white]}⚡ Rolling... ⚡#{COLORS[:reset]}\n"
+    20.times do |i|
+      face = (i % 6) + 1
+      draw_dice(face)
+      sleep 0.08
+    end
+
+    # 減速フェーズ
+    15.times do |i|
+      face = ((i * 2) % 6) + 1
+      draw_dice(face)
+      sleep 0.12
+    end
+
+    # 目的の目に到達
+    10.times do |i|
+      draw_dice(@target_face)
+      sleep 0.2
+    end
+  end
+
+  def draw_dice(face)
+    clear_screen
+    puts "#{COLORS[:neon_white]}⚡ Rolling... ⚡#{COLORS[:reset]}\n"
+    draw_die_face(face)
+  end
+
+  def draw_die_face(face)
+    # ボックス描画
+    puts "#{COLORS[:neon_cyan]}╔═════════════╗#{COLORS[:reset]}"
+
+    patterns = DICE_PATTERNS[face]
+    patterns.each do |pattern|
+      puts "#{COLORS[:neon_cyan]}║#{COLORS[:reset]} #{pattern} #{COLORS[:neon_cyan]}║#{COLORS[:reset]}"
+    end
+
+    puts "#{COLORS[:neon_cyan]}╚═════════════╝#{COLORS[:reset]}"
+  end
+
+  def show_result
+    clear_screen
+    puts "#{COLORS[:neon_white]}━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts "#{COLORS[:neon_yellow]}  ⭐ RESULT ⭐       #{COLORS[:reset]}"
+    puts "#{COLORS[:neon_white]}━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}\n"
+
+    # 最終結果を表示
+    draw_die_face(@target_face)
+
+    # テキスト表示
+    puts "\n#{COLORS[:neon_green]}▶ ダイスの目: #{@target_face} #{DICE_FACES[@target_face]}#{COLORS[:reset]}\n"
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+end
+
+# メイン処理
+target = ARGV[0]
+
+if target.nil?
+  # ランダムに選択
+  dice = AnimatedDice.new
+else
+  # 指定された目を表示
+  dice = AnimatedDice.new(target)
+end
+
+dice.run
