@@ -1,0 +1,206 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# 3Dダイス - 立体的な回転アニメーション
+# 使い方: dice_3d [目の数 (1-6)]
+# 例: dice_3d 4  # 4が出るようにアニメーション表示
+
+class Dice3D
+  COLORS = {
+    reset: "\e[0m",
+    bold: "\e[1m",
+    neon_red: "\e[1;91m",
+    neon_yellow: "\e[1;93m",
+    neon_green: "\e[1;92m",
+    neon_cyan: "\e[1;96m",
+    neon_blue: "\e[1;94m",
+    neon_magenta: "\e[1;95m",
+    neon_white: "\e[1;97m"
+  }.freeze
+
+  DICE_FACES = {
+    1 => "⚀",
+    2 => "⚁",
+    3 => "⚂",
+    4 => "⚃",
+    5 => "⚄",
+    6 => "⚅"
+  }.freeze
+
+  def initialize(target_face = nil)
+    @target_face = target_face || rand(1..6)
+    @target_face = @target_face.to_i
+
+    if @target_face < 1 || @target_face > 6
+      puts "エラー: ダイスの目は1〜6で指定してください"
+      exit 1
+    end
+  end
+
+  def run
+    clear_screen
+    puts "#{COLORS[:neon_magenta]}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts "#{COLORS[:neon_cyan]}      🎲 3D ANIMATED DICE 🎲        #{COLORS[:reset]}"
+    puts "#{COLORS[:neon_magenta]}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}\n"
+    sleep 0.5
+
+    roll_3d_dice
+    show_3d_result
+  end
+
+  private
+
+  def roll_3d_dice
+    # 回転フェーズ1: X軸回転（高速）
+    puts "#{COLORS[:neon_white]}⚡ Rotating on X-axis ⚡#{COLORS[:reset]}\n"
+    8.times do |i|
+      face = (i % 6) + 1
+      draw_3d_dice(face, i, 'X')
+      sleep 0.1
+    end
+
+    # 回転フェーズ2: Y軸回転（中速）
+    puts "\n#{COLORS[:neon_cyan]}⚡ Rotating on Y-axis ⚡#{COLORS[:reset]}\n"
+    6.times do |i|
+      face = ((i * 2) % 6) + 1
+      draw_3d_dice(face, i, 'Y')
+      sleep 0.15
+    end
+
+    # 回転フェーズ3: Z軸回転（減速）
+    puts "\n#{COLORS[:neon_yellow]}⚡ Rotating on Z-axis ⚡#{COLORS[:reset]}\n"
+    4.times do |i|
+      draw_3d_dice(@target_face, i, 'Z')
+      sleep 0.3
+    end
+  end
+
+  def draw_3d_dice(face, phase, axis)
+    clear_screen
+    puts "#{COLORS[:neon_white]}Axis: #{axis} - Phase: #{phase}#{COLORS[:reset]}\n"
+
+    # 3Dキューブの描画（透視変換を模倣）
+    case axis
+    when 'X'
+      draw_x_rotated_dice(face, phase)
+    when 'Y'
+      draw_y_rotated_dice(face, phase)
+    when 'Z'
+      draw_z_rotated_dice(face, phase)
+    end
+  end
+
+  def draw_x_rotated_dice(face, phase)
+    # X軸回転（前後に傾く）
+    tilt = (phase * 45) % 360
+    puts draw_tilted_cube(face, tilt)
+  end
+
+  def draw_y_rotated_dice(face, phase)
+    # Y軸回転（左右に回転）
+    rotation = (phase * 60) % 360
+    puts draw_rotated_cube(face, rotation)
+  end
+
+  def draw_z_rotated_dice(face, _phase)
+    # Z軸回転（固定）
+    puts draw_flat_cube(face)
+  end
+
+  def draw_tilted_cube(face, tilt)
+    offset = (tilt / 45).to_i % 3
+    perspective = case offset
+                  when 0 then "  "
+                  when 1 then " "
+                  when 2 then ""
+                  end
+
+    cube = <<~CUBE
+      #{perspective}╭─────────╮
+      #{perspective}│    #{format_face(face)}    │
+      #{perspective}├─────────┤
+      #{perspective}│  ╱ ╲   │
+      #{perspective}│ ╱   ╲  │
+      #{perspective}╰─────────╯
+    CUBE
+
+    "#{COLORS[:neon_cyan]}#{cube}#{COLORS[:reset]}"
+  end
+
+  def draw_rotated_cube(face, rotation)
+    spin_char = case (rotation / 90) % 4
+                when 0 then "|"
+                when 1 then "╱"
+                when 2 then "─"
+                when 3 then "╲"
+                end
+
+    cube = <<~CUBE
+      ╭─────────╮
+      │         │
+      │    #{spin_char}    │
+      │         │
+      ├─────────┤
+      │    #{format_face(face)}    │
+      ╰─────────╯
+    CUBE
+
+    "#{COLORS[:neon_cyan]}#{cube}#{COLORS[:reset]}"
+  end
+
+  def draw_flat_cube(face)
+    cube = <<~CUBE
+      ╭─────────╮
+      │         │
+      │    #{format_face(face)}    │
+      │         │
+      ├─────────┤
+      │ ╱ ╱ ╱ ╱ │
+      ╰─────────╯
+    CUBE
+
+    "#{COLORS[:neon_cyan]}#{cube}#{COLORS[:reset]}"
+  end
+
+  def format_face(face)
+    "#{COLORS[:neon_yellow]}#{DICE_FACES[face]}#{COLORS[:neon_cyan]}"
+  end
+
+  def show_3d_result
+    clear_screen
+    puts "#{COLORS[:neon_magenta]}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}"
+    puts "#{COLORS[:neon_yellow]}  ⭐ FINAL RESULT ⭐                 #{COLORS[:reset]}"
+    puts "#{COLORS[:neon_magenta]}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━#{COLORS[:reset]}\n"
+
+    final_cube = <<~CUBE
+      ╭─────────╮
+      │         │
+      │    #{format_face(@target_face)}    │
+      │         │
+      ├─────────┤
+      │ ╱ ╱ ╱ ╱ │
+      ╰─────────╯
+    CUBE
+
+    puts final_cube
+
+    puts "#{COLORS[:neon_green]}▶ ダイスの目: #{@target_face} #{DICE_FACES[@target_face]}#{COLORS[:reset]}\n"
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+end
+
+# メイン処理
+target = ARGV[0]
+
+if target.nil?
+  # ランダムに選択
+  dice = Dice3D.new
+else
+  # 指定された目を表示
+  dice = Dice3D.new(target)
+end
+
+dice.run
