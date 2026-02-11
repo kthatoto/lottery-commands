@@ -73,8 +73,10 @@ class Dice
   def roll
     roll_dice
     if @sides == 6 && @num_dice == 1
+      hide_cursor
       clear_screen
       animate_roll(@results.first)
+      show_cursor
       puts
     end
     display_results
@@ -114,6 +116,14 @@ class Dice
 
   def clear_screen
     print "\e[2J\e[H"
+  end
+
+  def hide_cursor
+    print "\e[?25l"
+  end
+
+  def show_cursor
+    print "\e[?25h"
   end
 
   def display_face(value, color = :white)
