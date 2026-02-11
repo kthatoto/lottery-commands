@@ -113,5 +113,11 @@ class Dice
 end
 
 # メイン処理
-notation = ARGV[0] || "1d6"
-Dice.new(notation).roll
+begin
+  notation = ARGV[0] || "1d6"
+  Dice.new(notation).roll
+rescue ArgumentError => e
+  puts "Error: #{e.message}"
+  puts "Usage: ./dice [NdM] (e.g., 2d6, d20+5, 3d8-2)"
+  exit 1
+end
