@@ -71,12 +71,15 @@ class Dice
   end
 
   def roll
-    # 後続ブランチで実装
-    @results = Array.new(@num_dice) { rand(1..@sides) }
+    roll_dice
     display_results
   end
 
   private
+
+  def roll_dice
+    @results = Array.new(@num_dice) { rand(1..@sides) }
+  end
 
   def parse_notation
     # 対応形式: d6, 2d6, d20+5, 3d8-2
