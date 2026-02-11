@@ -1,0 +1,123 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ダイスロール - ASCIIアートでサイコロを表示
+# 使い方: ./dice [NdM] (例: 2d6, 1d20)
+
+class Dice
+  COLORS = {
+    reset: "\e[0m",
+    bold: "\e[1m",
+    white: "\e[1;97m",
+    cyan: "\e[1;96m",
+    yellow: "\e[1;93m",
+    green: "\e[1;92m",
+    magenta: "\e[1;95m",
+    red: "\e[1;91m"
+  }.freeze
+
+  DICE_FACES = {
+    1 => [
+      "┌───────┐",
+      "│       │",
+      "│   ●   │",
+      "│       │",
+      "└───────┘"
+    ],
+    2 => [
+      "┌───────┐",
+      "│ ●     │",
+      "│       │",
+      "│     ● │",
+      "└───────┘"
+    ],
+    3 => [
+      "┌───────┐",
+      "│ ●     │",
+      "│   ●   │",
+      "│     ● │",
+      "└───────┘"
+    ],
+    4 => [
+      "┌───────┐",
+      "│ ●   ● │",
+      "│       │",
+      "│ ●   ● │",
+      "└───────┘"
+    ],
+    5 => [
+      "┌───────┐",
+      "│ ●   ● │",
+      "│   ●   │",
+      "│ ●   ● │",
+      "└───────┘"
+    ],
+    6 => [
+      "┌───────┐",
+      "│ ●   ● │",
+      "│ ●   ● │",
+      "│ ●   ● │",
+      "└───────┘"
+    ]
+  }.freeze
+
+  def initialize(notation = nil)
+    @notation = notation || "1d6"
+    @num_dice = 1
+    @sides = 6
+    @modifier = 0
+    @results = []
+    parse_notation
+  end
+
+  def roll
+    roll_dice
+    display_results
+  end
+
+  private
+
+  def roll_dice
+    @results = Array.new(@num_dice) { rand(1..@sides) }
+  end
+
+  def parse_notation
+    # 対応形式: d6, 2d6, d20+5, 3d8-2
+    if @notation =~ /^(\d*)d(\d+)([+-]\d+)?$/i
+      @num_dice = $1.empty? ? 1 : [1, $1.to_i].max
+      @sides = [1, $2.to_i].max
+      @modifier = $3 ? $3.to_i : 0
+    else
+      raise ArgumentError, "Invalid dice notation: #{@notation}"
+    end
+  end
+
+  def calculate_total
+    @results.sum + @modifier
+  end
+
+  def display_results
+    puts "Rolling #{@notation}..."
+    puts "Results: #{@results.join(', ')}"
+    if @modifier != 0
+      modifier_str = @modifier > 0 ? "+#{@modifier}" : @modifier.to_s
+      puts "Total: #{@results.sum} (#{modifier_str}) = #{calculate_total}"
+    else
+      puts "Total: #{calculate_total}"
+    end
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+end
+
+# メイン処理
+begin
+  notation = ARGV[0] || "1d6"
+  Dice.new(notation).roll
+rescue ArgumentError => e
+  puts "Error: #{e.message}"
+  puts "Usage: ./dice [NdM] (e.g., 2d6, d20+5, 3d8-2)"
+  exit 1
+end
