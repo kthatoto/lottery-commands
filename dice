@@ -1,0 +1,190 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ダイスロール - ASCIIアートでサイコロを表示
+# 使い方: ./dice [NdM] (例: 2d6, 1d20)
+
+class Dice
+  COLORS = {
+    reset: "\e[0m",
+    bold: "\e[1m",
+    white: "\e[1;97m",
+    cyan: "\e[1;96m",
+    yellow: "\e[1;93m",
+    green: "\e[1;92m",
+    magenta: "\e[1;95m",
+    red: "\e[1;91m"
+  }.freeze
+
+  DICE_FACES = {
+    1 => [
+      "┌───────┐",
+      "│       │",
+      "│   ●   │",
+      "│       │",
+      "└───────┘"
+    ],
+    2 => [
+      "┌───────┐",
+      "│ ●     │",
+      "│       │",
+      "│     ● │",
+      "└───────┘"
+    ],
+    3 => [
+      "┌───────┐",
+      "│ ●     │",
+      "│   ●   │",
+      "│     ● │",
+      "└───────┘"
+    ],
+    4 => [
+      "┌───────┐",
+      "│ ●   ● │",
+      "│       │",
+      "│ ●   ● │",
+      "└───────┘"
+    ],
+    5 => [
+      "┌───────┐",
+      "│ ●   ● │",
+      "│   ●   │",
+      "│ ●   ● │",
+      "└───────┘"
+    ],
+    6 => [
+      "┌───────┐",
+      "│ ●   ● │",
+      "│ ●   ● │",
+      "│ ●   ● │",
+      "└───────┘"
+    ]
+  }.freeze
+
+  def initialize(notation = nil)
+    @notation = notation || "1d6"
+    @num_dice = 1
+    @sides = 6
+    @modifier = 0
+    @results = []
+    parse_notation
+  end
+
+  def roll
+    roll_dice
+    if @sides == 6
+      hide_cursor
+      clear_screen
+      if @num_dice == 1
+        animate_roll(@results.first)
+      else
+        render_multiple(@results, :cyan)
+      end
+      show_cursor
+      puts
+    end
+    display_results
+  end
+
+  private
+
+  def roll_dice
+    @results = Array.new(@num_dice) { rand(1..@sides) }
+  end
+
+  def parse_notation
+    # 対応形式: d6, 2d6, d20+5, 3d8-2
+    if @notation =~ /^(\d*)d(\d+)([+-]\d+)?$/i
+      @num_dice = $1.empty? ? 1 : [1, $1.to_i].max
+      @sides = [1, $2.to_i].max
+      @modifier = $3 ? $3.to_i : 0
+    else
+      raise ArgumentError, "Invalid dice notation: #{@notation}"
+    end
+  end
+
+  def calculate_total
+    @results.sum + @modifier
+  end
+
+  def display_results
+    puts "Rolling #{@notation}..."
+    puts
+    display_summary
+  end
+
+  def display_summary
+    # [3] [5] [2] 形式で各ダイスを表示
+    dice_str = @results.map { |r| "[#{r}]" }.join(" ")
+    print "#{COLORS[:white]}#{dice_str}#{COLORS[:reset]}"
+
+    # 修正値表示
+    if @modifier != 0
+      modifier_str = @modifier > 0 ? " + #{@modifier}" : " - #{@modifier.abs}"
+      print "#{COLORS[:yellow]}#{modifier_str}#{COLORS[:reset]}"
+    end
+
+    # 合計表示
+    puts " #{COLORS[:green]}= #{calculate_total}#{COLORS[:reset]}"
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+
+  def hide_cursor
+    print "\e[?25l"
+  end
+
+  def show_cursor
+    print "\e[?25h"
+  end
+
+  def display_face(value, color = :white)
+    return unless DICE_FACES.key?(value)
+
+    print "\e[H"  # カーソルをホームへ
+    DICE_FACES[value].each do |line|
+      puts "#{COLORS[color]}#{line}#{COLORS[:reset]}"
+    end
+  end
+
+  def animate_roll(final_value)
+    return unless @sides == 6  # 6面ダイスのみアニメーション対応
+
+    frames = 15
+    frames.times do |i|
+      random_face = rand(1..6)
+      display_face(random_face, :cyan)
+      sleep(0.05 + (i * 0.02))  # 徐々に減速
+    end
+    display_face(final_value, :yellow)
+  end
+
+  def render_multiple(faces, color = :white)
+    return unless @sides == 6  # 6面ダイスのみASCIIアート対応
+
+    arts = faces.map { |f| DICE_FACES[f] }
+    # 行ごとに結合して横並びに
+    arts.transpose.each do |row|
+      puts row.map { |line| "#{COLORS[color]}#{line}#{COLORS[:reset]}" }.join("  ")
+    end
+  end
+end
+
+# Ctrl+C割り込み対応
+Signal.trap(:INT) do
+  print "\e[?25h"  # カーソル復元
+  puts "\nInterrupted."
+  exit 130
+end
+
+# メイン処理
+begin
+  notation = ARGV[0] || "1d6"
+  Dice.new(notation).roll
+rescue ArgumentError => e
+  puts "Error: #{e.message}"
+  puts "Usage: ./dice [NdM] (e.g., 2d6, d20+5, 3d8-2)"
+  exit 1
+end
