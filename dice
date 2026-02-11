@@ -61,26 +61,33 @@ class Dice
     ]
   }.freeze
 
-  def initialize(notation = "1d6")
-    @notation = notation
+  def initialize(notation = nil)
+    @notation = notation || "1d6"
+    @num_dice = 1
+    @sides = 6
+    @results = []
     parse_notation
   end
 
   def roll
     # 後続ブランチで実装
-    puts "Dice: #{@notation}"
+    @results = Array.new(@num_dice) { rand(1..@sides) }
+    display_results
   end
 
   private
 
   def parse_notation
     if @notation =~ /^(\d+)d(\d+)$/i
-      @num_dice = $1.to_i
-      @sides = $2.to_i
-    else
-      @num_dice = 1
-      @sides = 6
+      @num_dice = [1, $1.to_i].max
+      @sides = [1, $2.to_i].max
     end
+  end
+
+  def display_results
+    puts "Rolling #{@notation}..."
+    puts "Results: #{@results.join(', ')}"
+    puts "Total: #{@results.sum}"
   end
 
   def clear_screen
