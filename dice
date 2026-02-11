@@ -92,10 +92,19 @@ class Dice
     end
   end
 
+  def calculate_total
+    @results.sum + @modifier
+  end
+
   def display_results
     puts "Rolling #{@notation}..."
     puts "Results: #{@results.join(', ')}"
-    puts "Total: #{@results.sum}"
+    if @modifier != 0
+      modifier_str = @modifier > 0 ? "+#{@modifier}" : @modifier.to_s
+      puts "Total: #{@results.sum} (#{modifier_str}) = #{calculate_total}"
+    else
+      puts "Total: #{calculate_total}"
+    end
   end
 
   def clear_screen
