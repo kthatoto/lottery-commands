@@ -110,6 +110,15 @@ class Dice
   def clear_screen
     print "\e[2J\e[H"
   end
+
+  def display_face(value, color = :white)
+    return unless DICE_FACES.key?(value)
+
+    print "\e[H"  # カーソルをホームへ
+    DICE_FACES[value].each do |line|
+      puts "#{COLORS[color]}#{line}#{COLORS[:reset]}"
+    end
+  end
 end
 
 # メイン処理
