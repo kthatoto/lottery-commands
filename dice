@@ -109,13 +109,23 @@ class Dice
 
   def display_results
     puts "Rolling #{@notation}..."
-    puts "Results: #{@results.join(', ')}"
+    puts
+    display_summary
+  end
+
+  def display_summary
+    # [3] [5] [2] 形式で各ダイスを表示
+    dice_str = @results.map { |r| "[#{r}]" }.join(" ")
+    print "#{COLORS[:white]}#{dice_str}#{COLORS[:reset]}"
+
+    # 修正値表示
     if @modifier != 0
-      modifier_str = @modifier > 0 ? "+#{@modifier}" : @modifier.to_s
-      puts "Total: #{@results.sum} (#{modifier_str}) = #{calculate_total}"
-    else
-      puts "Total: #{calculate_total}"
+      modifier_str = @modifier > 0 ? " + #{@modifier}" : " - #{@modifier.abs}"
+      print "#{COLORS[:yellow]}#{modifier_str}#{COLORS[:reset]}"
     end
+
+    # 合計表示
+    puts " #{COLORS[:green]}= #{calculate_total}#{COLORS[:reset]}"
   end
 
   def clear_screen
