@@ -1,0 +1,52 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ダイスロール - ASCIIアートでサイコロを表示
+# 使い方: ./dice [NdM] (例: 2d6, 1d20)
+
+class Dice
+  COLORS = {
+    reset: "\e[0m",
+    bold: "\e[1m",
+    white: "\e[1;97m",
+    cyan: "\e[1;96m",
+    yellow: "\e[1;93m",
+    green: "\e[1;92m",
+    magenta: "\e[1;95m",
+    red: "\e[1;91m"
+  }.freeze
+
+  DICE_FACES = {
+    # 各面は5行×7文字
+  }.freeze
+
+  def initialize(notation = "1d6")
+    @notation = notation
+    parse_notation
+  end
+
+  def roll
+    # 後続ブランチで実装
+    puts "Dice: #{@notation}"
+  end
+
+  private
+
+  def parse_notation
+    if @notation =~ /^(\d+)d(\d+)$/i
+      @num_dice = $1.to_i
+      @sides = $2.to_i
+    else
+      @num_dice = 1
+      @sides = 6
+    end
+  end
+
+  def clear_screen
+    print "\e[2J\e[H"
+  end
+end
+
+# メイン処理
+notation = ARGV[0] || "1d6"
+Dice.new(notation).roll
