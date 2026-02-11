@@ -185,6 +185,28 @@ class Dice
   end
 end
 
+def show_help
+  puts <<~HELP
+    Usage: dice [NOTATION]
+
+    Roll dice using standard notation.
+
+    Examples:
+      dice        # Roll 1d6 (default)
+      dice 2d6    # Roll 2 six-sided dice
+      dice d20    # Roll 1 twenty-sided die
+      dice d20+5  # Roll d20 with +5 modifier
+      dice 3d8-2  # Roll 3d8 with -2 modifier
+
+    Options:
+      -h, --help  Show this help message
+
+    Limits:
+      - Maximum #{Dice::MAX_DICE} dice
+      - Maximum #{Dice::MAX_SIDES} sides per die
+  HELP
+end
+
 # Ctrl+C割り込み対応
 Signal.trap(:INT) do
   print "\e[?25h"  # カーソル復元
@@ -193,11 +215,17 @@ Signal.trap(:INT) do
 end
 
 # メイン処理
+if ARGV.include?("-h") || ARGV.include?("--help")
+  show_help
+  exit 0
+end
+
 begin
   notation = ARGV[0] || "1d6"
   Dice.new(notation).roll
 rescue ArgumentError => e
   puts "Error: #{e.message}"
   puts "Usage: ./dice [NdM] (e.g., 2d6, d20+5, 3d8-2)"
+  puts "Run 'dice --help' for more information."
   exit 1
 end
