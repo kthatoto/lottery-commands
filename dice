@@ -148,6 +148,13 @@ class Dice
   end
 end
 
+# Ctrl+C割り込み対応
+Signal.trap(:INT) do
+  print "\e[?25h"  # カーソル復元
+  puts "\nInterrupted."
+  exit 130
+end
+
 # メイン処理
 begin
   notation = ARGV[0] || "1d6"
