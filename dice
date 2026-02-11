@@ -72,10 +72,14 @@ class Dice
 
   def roll
     roll_dice
-    if @sides == 6 && @num_dice == 1
+    if @sides == 6
       hide_cursor
       clear_screen
-      animate_roll(@results.first)
+      if @num_dice == 1
+        animate_roll(@results.first)
+      else
+        render_multiple(@results, :cyan)
+      end
       show_cursor
       puts
     end
@@ -145,6 +149,16 @@ class Dice
       sleep(0.05 + (i * 0.02))  # 徐々に減速
     end
     display_face(final_value, :yellow)
+  end
+
+  def render_multiple(faces, color = :white)
+    return unless @sides == 6  # 6面ダイスのみASCIIアート対応
+
+    arts = faces.map { |f| DICE_FACES[f] }
+    # 行ごとに結合して横並びに
+    arts.transpose.each do |row|
+      puts row.map { |line| "#{COLORS[color]}#{line}#{COLORS[:reset]}" }.join("  ")
+    end
   end
 end
 
