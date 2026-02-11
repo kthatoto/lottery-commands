@@ -72,6 +72,11 @@ class Dice
 
   def roll
     roll_dice
+    if @sides == 6 && @num_dice == 1
+      clear_screen
+      animate_roll(@results.first)
+      puts
+    end
     display_results
   end
 
@@ -118,6 +123,18 @@ class Dice
     DICE_FACES[value].each do |line|
       puts "#{COLORS[color]}#{line}#{COLORS[:reset]}"
     end
+  end
+
+  def animate_roll(final_value)
+    return unless @sides == 6  # 6面ダイスのみアニメーション対応
+
+    frames = 15
+    frames.times do |i|
+      random_face = rand(1..6)
+      display_face(random_face, :cyan)
+      sleep(0.05 + (i * 0.02))  # 徐々に減速
+    end
+    display_face(final_value, :yellow)
   end
 end
 
