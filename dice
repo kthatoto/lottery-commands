@@ -61,6 +61,9 @@ class Dice
     ]
   }.freeze
 
+  MAX_DICE = 10
+  MAX_SIDES = 100
+
   def initialize(notation = nil)
     @notation = notation || "1d6"
     @num_dice = 1
@@ -68,6 +71,7 @@ class Dice
     @modifier = 0
     @results = []
     parse_notation
+    validate
   end
 
   def roll
@@ -99,7 +103,16 @@ class Dice
       @sides = [1, $2.to_i].max
       @modifier = $3 ? $3.to_i : 0
     else
-      raise ArgumentError, "Invalid dice notation: #{@notation}"
+      raise ArgumentError, "Invalid notation: \"#{@notation}\". Use format like \"2d6\" or \"d20+5\""
+    end
+  end
+
+  def validate
+    if @num_dice > MAX_DICE
+      raise ArgumentError, "Too many dice. Maximum is #{MAX_DICE}."
+    end
+    if @sides > MAX_SIDES
+      raise ArgumentError, "Too many sides. Maximum is #{MAX_SIDES}."
     end
   end
 
