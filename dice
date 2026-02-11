@@ -65,6 +65,7 @@ class Dice
     @notation = notation || "1d6"
     @num_dice = 1
     @sides = 6
+    @modifier = 0
     @results = []
     parse_notation
   end
@@ -78,9 +79,13 @@ class Dice
   private
 
   def parse_notation
-    if @notation =~ /^(\d+)d(\d+)$/i
-      @num_dice = [1, $1.to_i].max
+    # 対応形式: d6, 2d6, d20+5, 3d8-2
+    if @notation =~ /^(\d*)d(\d+)([+-]\d+)?$/i
+      @num_dice = $1.empty? ? 1 : [1, $1.to_i].max
       @sides = [1, $2.to_i].max
+      @modifier = $3 ? $3.to_i : 0
+    else
+      raise ArgumentError, "Invalid dice notation: #{@notation}"
     end
   end
 
